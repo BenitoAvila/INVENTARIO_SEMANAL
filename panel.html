@@ -1899,6 +1899,7 @@
     let productoSeleccionado = null;
     let productoMaquilaSeleccionado = null;
     let productosPendientes = [];
+    let productosAsignados = [];
     let productosEnviadosHoy = new Set();
     let grafico = null;
     let todosLosEnvios = [];
@@ -2058,8 +2059,6 @@
 
         const filtroInventarioInicio = document.getElementById('filtroInventarioFechaInicio');
         const filtroInventarioFin = document.getElementById('filtroInventarioFechaFin');
-        const filtroPrecisosInicio = document.getElementById('filtroPrecisosFechaInicio');
-        const filtroPrecisosFin = document.getElementById('filtroPrecisosFechaFin');
         const filtroHistorialMaquilaInicio = document.getElementById('filtroHistorialMaquilaFechaInicio');
         const filtroHistorialMaquilaFin = document.getElementById('filtroHistorialMaquilaFechaFin');
         const filtroDevFechaInicio = document.getElementById('filtroDevFechaInicio');
@@ -2067,8 +2066,6 @@
 
         if (filtroInventarioInicio) filtroInventarioInicio.value = fechaInicio;
         if (filtroInventarioFin) filtroInventarioFin.value = fechaFin;
-        if (filtroPrecisosInicio) filtroPrecisosInicio.value = fechaInicio;
-        if (filtroPrecisosFin) filtroPrecisosFin.value = fechaFin;
         if (filtroHistorialMaquilaInicio) filtroHistorialMaquilaInicio.value = fechaInicio;
         if (filtroHistorialMaquilaFin) filtroHistorialMaquilaFin.value = fechaFin;
         if (filtroDevFechaInicio) filtroDevFechaInicio.value = fechaInicio;
@@ -2381,6 +2378,7 @@
             if (!select) return;
             select.innerHTML = "<option value=''>Seleccione un producto...</option>";
             productosPendientes = [];
+            productosAsignados = [];
 
             const productosEnviados = new Set();
             const mesesNecesarios = new Set();
@@ -2430,6 +2428,8 @@
                     }
                 }
             }
+
+            productosAsignados = [...productosPendientes];
 
             if (!hayPendientes) {
                 if (sinPendientes) sinPendientes.style.display = "block";
@@ -2708,7 +2708,7 @@
             if (!productosAsignados.some(p => p.nombre === d.producto)) return false;
             if (filtroProducto && !d.producto.toLowerCase().includes(filtroProducto)) return false;
             if (fechaInicio || fechaFin) {
-                const fechaDevo = new Date(d.fechaDevolucionRaw).toISOString().split('T')[0];
+                const fechaDevo = d.fechaDevolucionRaw ? new Date(d.fechaDevolucionRaw).toISOString().split('T')[0] : '';
                 if (fechaInicio && fechaDevo < fechaInicio) return false;
                 if (fechaFin && fechaDevo > fechaFin) return false;
             }
@@ -2796,7 +2796,7 @@
             if (!productosAsignados.some(p => p.nombre === d.producto)) return false;
             if (filtroProducto && !d.producto.toLowerCase().includes(filtroProducto)) return false;
             if (fechaInicio || fechaFin) {
-                const fechaDevo = new Date(d.fechaDevolucionRaw).toISOString().split('T')[0];
+                const fechaDevo = d.fechaDevolucionRaw ? new Date(d.fechaDevolucionRaw).toISOString().split('T')[0] : '';
                 if (fechaInicio && fechaDevo < fechaInicio) return false;
                 if (fechaFin && fechaDevo > fechaFin) return false;
             }
@@ -3709,7 +3709,8 @@
         const ws = XLSX.utils.json_to_sheet(dataArray);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Datos");
-        XLSX.writeFile(wb, filename + "_" + obtenerFechaHoyEcuador() + ".xlsx");
+        const fechaArchivo = obtenerFechaHoyEcuador().toISOString().split('T')[0];
+        XLSX.writeFile(wb, `${filename}_${fechaArchivo}.xlsx`);
         mostrarToast('Éxito', 'Excel exportado', 'success');
     }
 

@@ -799,8 +799,19 @@
     let registroEditando = null;
     let todosLosProductos = [];
     let todosLosColaboradores = [];
+    let inventarioRegistrosMap = {};
 
     function mostrarLoading(show) { document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none'; }
+
+    function escaparParametro(param) {
+        if (param === undefined || param === null) return '';
+        return String(param)
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/"/g, '&quot;')
+            .replace(/\n/g, ' ')
+            .replace(/\r/g, ' ');
+    }
     function mostrarToast(titulo, mensaje, tipo = 'success') {
         let container = document.getElementById('toastContainer');
         if (!container) return;
@@ -1032,7 +1043,7 @@
                 totalPend++;
                 let estadoClass = p.urgente ? 'badge-danger' : 'badge-warning';
                 let estadoTexto = p.urgente ? 'URGENTE' : 'Pendiente';
-                html += `<tr><td><strong>${colab}</strong></td><td>${p.producto}</td><td><span class="badge badge-primary">${p.cantidad}</span></td><td>${p.fecha}</td><td><span class="badge ${estadoClass}">${estadoTexto}</span></td><td><button class="btn btn-primary btn-sm" onclick="verDetalleColaborador('${colab}')"><i class="fas fa-eye"></i> Ver</button></td></tr>`;
+                html += `<tr><td><strong>${colab}</strong></td><td>${p.producto}</td><td><span class="badge badge-primary">${p.cantidad}</span></td><td>${p.fecha}</td><td><span class="badge ${estadoClass}">${estadoTexto}</span></td><td><button class="btn btn-primary btn-sm" onclick="verDetalleColaborador('${escaparParametro(colab)}')"><i class="fas fa-eye"></i> Ver</button></td></tr>`;
             });
         }
         html += `</tbody></table>`;
@@ -1152,7 +1163,7 @@
                         <td style="padding:10px; text-align:center;"><span class="badge badge-warning">${p.cantidad}</span></td>
                         <td style="padding:10px; text-align:center;">${fechaFormateada}</td>
                         <td style="padding:10px; text-align:center;">${urgente ? '<span class="badge badge-danger">URGENTE</span>' : '<span class="badge badge-warning">Pendiente</span>'}</td>
-                        <td style="padding:10px; text-align:center;"><button class="btn btn-danger btn-sm" onclick="eliminarAsignacion('${p.usuario}','${p.productoId}','${p.fecha.split('T')[0]}')"><i class="fas fa-trash"></i> Eliminar</button></td>
+                        <td style="padding:10px; text-align:center;"><button class="btn btn-danger btn-sm" onclick="eliminarAsignacion('${escaparParametro(p.usuario)}','${escaparParametro(p.productoId)}','${escaparParametro(p.fecha.split('T')[0])}')"><i class="fas fa-trash"></i> Eliminar</button></td>
                     </tr>`;
                 });
                 
@@ -1272,7 +1283,7 @@
             let html = `<table><thead><tr><th>Usuario</th><th>Rol</th><th>Acciones</th></tr></thead><tbody>`;
             snap.forEach(child => {
                 let u = child.val();
-                html += `<tr><td><strong>${child.key}</strong></td><td><span class="badge ${u.rol === 'admin' ? 'badge-warning' : 'badge-success'}">${u.rol}</span></td><td><button class="btn btn-warning btn-sm" onclick="editarUsuario('${child.key}')"><i class="fas fa-key"></i> Cambiar Pass</button> <button class="btn btn-danger btn-sm" onclick="eliminarUsuario('${child.key}')"><i class="fas fa-trash"></i> Eliminar</button></td></tr>`;
+                html += `<tr><td><strong>${child.key}</strong></td><td><span class="badge ${u.rol === 'admin' ? 'badge-warning' : 'badge-success'}">${u.rol}</span></td><td><button class="btn btn-warning btn-sm" onclick="editarUsuario('${escaparParametro(child.key)}')"><i class="fas fa-key"></i> Cambiar Pass</button> <button class="btn btn-danger btn-sm" onclick="eliminarUsuario('${escaparParametro(child.key)}')"><i class="fas fa-trash"></i> Eliminar</button></td></tr>`;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
@@ -1309,7 +1320,7 @@
         if (resultados.length === 0) { sugerenciasDiv.style.display = "none"; return; }
         let html = "";
         resultados.slice(0,10).forEach(p => {
-            html += `<div onclick="seleccionarProductoExistente('${p.id}', '${p.nombre.replace(/'/g, "\\'")}')" style="padding:10px 15px; cursor:pointer; border-bottom:1px solid #e2e8f0;"><i class="fas fa-box"></i> <strong>${p.nombre}</strong> <small>${p.presentacion||''}</small></div>`;
+            html += `<div onclick="seleccionarProductoExistente('${escaparParametro(p.id)}', '${escaparParametro(p.nombre)}')" style="padding:10px 15px; cursor:pointer; border-bottom:1px solid #e2e8f0;"><i class="fas fa-box"></i> <strong>${p.nombre}</strong> <small>${p.presentacion||''}</small></div>`;
         });
         sugerenciasDiv.innerHTML = html;
         sugerenciasDiv.style.display = "block";
@@ -1355,7 +1366,7 @@
             if (prods.length===0) { container.innerHTML = "<p>No se encontraron productos</p>"; return; }
             let html = `<table><thead><tr><th>Producto</th><th>Presentación</th><th>Acciones</th></tr></thead><tbody>`;
             prods.forEach(p => {
-                html += `<tr><td><strong>${p.nombre}</strong></td><td>${p.presentacion || '-'}</td><td><button class="btn btn-warning btn-sm" onclick="editarProducto('${p.id}', '${p.nombre}', '${p.presentacion || ''}')"><i class="fas fa-edit"></i> Editar</button> <button class="btn btn-danger btn-sm" onclick="eliminarProducto('${p.id}')"><i class="fas fa-trash"></i> Eliminar</button></td></tr>`;
+                html += `<tr><td><strong>${p.nombre}</strong></td><td>${p.presentacion || '-'}</td><td><button class="btn btn-warning btn-sm" onclick="editarProducto('${escaparParametro(p.id)}', '${escaparParametro(p.nombre)}', '${escaparParametro(p.presentacion || '')}')"><i class="fas fa-edit"></i> Editar</button> <button class="btn btn-danger btn-sm" onclick="eliminarProducto('${escaparParametro(p.id)}')"><i class="fas fa-trash"></i> Eliminar</button></td></tr>`;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
@@ -1400,7 +1411,7 @@
         if (resultados.length === 0) { sugerenciasDiv.style.display = "none"; return; }
         let html = "";
         resultados.slice(0,10).forEach(c => {
-            html += `<div onclick="seleccionarColaborador('${c.id}')" style="padding:10px 15px; cursor:pointer; border-bottom:1px solid #e2e8f0;"><i class="fas fa-user"></i> <strong>${c.nombre}</strong></div>`;
+            html += `<div onclick="seleccionarColaborador('${escaparParametro(c.id)}')" style="padding:10px 15px; cursor:pointer; border-bottom:1px solid #e2e8f0;"><i class="fas fa-user"></i> <strong>${c.nombre}</strong></div>`;
         });
         sugerenciasDiv.innerHTML = html;
         sugerenciasDiv.style.display = "block";
@@ -1424,7 +1435,7 @@
         if (resultados.length === 0) { sugerenciasDiv.style.display = "none"; return; }
         let html = "";
         resultados.slice(0,10).forEach(p => {
-            html += `<div onclick="seleccionarProductoAsignar('${p.id}', '${p.nombre.replace(/'/g, "\\'")}')" style="padding:10px 15px; cursor:pointer; border-bottom:1px solid #e2e8f0;"><i class="fas fa-box"></i> <strong>${p.nombre}</strong> <small>${p.presentacion||''}</small></div>`;
+            html += `<div onclick="seleccionarProductoAsignar('${escaparParametro(p.id)}', '${escaparParametro(p.nombre)}')" style="padding:10px 15px; cursor:pointer; border-bottom:1px solid #e2e8f0;"><i class="fas fa-box"></i> <strong>${p.nombre}</strong> <small>${p.presentacion||''}</small></div>`;
         });
         sugerenciasDiv.innerHTML = html;
         sugerenciasDiv.style.display = "block";
@@ -1496,7 +1507,7 @@
             asignaciones.forEach(a => {
                 let estadoClass = a.respondida ? 'badge-success' : 'badge-warning';
                 let estadoTexto = a.respondida ? '✓ RESPONDIDA' : '⏳ PENDIENTE';
-                html += `<tr><td><strong>${a.usuario}</strong></td><td>${a.producto}</td><td><span class="badge badge-primary">${a.cantidadAsignada}</span></td><td><span class="badge ${estadoClass}">${estadoTexto}</span></td><td><button class="btn btn-warning btn-sm" onclick="editarAsignacion('${a.usuario}','${a.productoId}')"><i class="fas fa-edit"></i></button> <button class="btn btn-danger btn-sm" onclick="eliminarAsignacion('${a.usuario}','${a.productoId}','${fechaHoy}')"><i class="fas fa-trash"></i></button></td></tr>`;
+                html += `<tr><td><strong>${a.usuario}</strong></td><td>${a.producto}</td><td><span class="badge badge-primary">${a.cantidadAsignada}</span></td><td><span class="badge ${estadoClass}">${estadoTexto}</span></td><td><button class="btn btn-warning btn-sm" onclick="editarAsignacion('${escaparParametro(a.usuario)}','${escaparParametro(a.productoId)}')"><i class="fas fa-edit"></i></button> <button class="btn btn-danger btn-sm" onclick="eliminarAsignacion('${escaparParametro(a.usuario)}','${escaparParametro(a.productoId)}','${escaparParametro(fechaHoy)}')"><i class="fas fa-trash"></i></button></td></tr>`;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
@@ -1564,7 +1575,7 @@
             if (prods.length===0) { container.innerHTML = "<p>No se encontraron productos</p>"; return; }
             let html = `<table><thead><tr><th>Producto</th><th>Descripción</th><th>Acciones</th></tr></thead><tbody>`;
             prods.forEach(p => {
-                html += `<tr><td><strong>${p.nombre}</strong></td><td>${p.descripcion || '-'}</td><td><button class="btn btn-danger btn-sm" onclick="eliminarProductoMaquila('${p.id}')"><i class="fas fa-trash"></i> Eliminar</button></td></tr>`;
+                html += `<tr><td><strong>${p.nombre}</strong></td><td>${p.descripcion || '-'}</td><td><button class="btn btn-danger btn-sm" onclick="eliminarProductoMaquila('${escaparParametro(p.id)}')"><i class="fas fa-trash"></i> Eliminar</button></td></tr>`;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
@@ -1645,12 +1656,13 @@
             if (registros.length === 0) { cont.innerHTML = "<p>No hay registros en el rango</p>"; return; }
             let html = `<table><thead><tr><th>Fecha</th><th>Usuario</th><th>Producto</th><th>Sistema</th><th>Físico</th><th>Muestras</th><th>Caducados</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>`;
             registros.forEach(r => {
+                inventarioRegistrosMap[`${r.mes}_${r.key}`] = r;
                 let fecha = new Date(r.fecha).toLocaleString();
                 let total = (r.fisico||0)+(r.muestras||0)+(r.caducados||0);
                 let diferencia = total - (r.sistema||0);
                 let estadoClass = diferencia===0 ? 'badge-success' : (diferencia>0 ? 'badge-warning' : 'badge-danger');
                 let estadoTexto = diferencia===0 ? '✓ CUADRA' : (diferencia>0 ? `⚠ SOBRANTE +${diferencia}` : `❌ FALTANTE ${diferencia}`);
-                html += `<tr><td>${fecha}</td><td><strong>${r.nombre}</strong></td><td>${r.producto}</td><td>${r.sistema||0}</td><td>${r.fisico||0}</td><td>${r.muestras||0}</td><td>${r.caducados||0}</td><td><span class="badge ${estadoClass}">${total}</span></td><td><span class="badge ${estadoClass}">${estadoTexto}</span> ${r.aprobado ? '<br><span class="badge badge-success">Aprobado</span>' : ''}</td><td><div class="action-buttons"><button class="btn btn-primary btn-sm" onclick='abrirModalEdicion(${JSON.stringify(r).replace(/'/g, "&apos;")}, "${r.mes}", "${r.key}")'><i class="fas fa-edit"></i></button> <button class="btn btn-warning btn-sm" onclick="devolverInventario('${r.key}','${r.mes}','${r.nombre}','${r.producto}')"><i class="fas fa-undo"></i> Devolver</button> ${!r.aprobado ? `<button class="btn btn-success btn-sm" onclick="aprobarInventario('${r.key}','${r.mes}','${r.nombre}','${r.producto}')"><i class="fas fa-check"></i> Aprobar</button>` : ''} <button class="btn btn-danger btn-sm" onclick="eliminarRegistro('${r.key}','${r.mes}')"><i class="fas fa-trash"></i></button></div></td></tr>`;
+                html += `<tr><td>${fecha}</td><td><strong>${r.nombre}</strong></td><td>${r.producto}</td><td>${r.sistema||0}</td><td>${r.fisico||0}</td><td>${r.muestras||0}</td><td>${r.caducados||0}</td><td><span class="badge ${estadoClass}">${total}</span></td><td><span class="badge ${estadoClass}">${estadoTexto}</span> ${r.aprobado ? '<br><span class="badge badge-success">Aprobado</span>' : ''}</td><td><div class="action-buttons"><button class="btn btn-primary btn-sm" onclick="abrirModalEdicion('${escaparParametro(r.mes)}','${escaparParametro(r.key)}')"><i class="fas fa-edit"></i></button> <button class="btn btn-warning btn-sm" onclick="devolverInventario('${escaparParametro(r.key)}','${escaparParametro(r.mes)}','${escaparParametro(r.nombre)}','${escaparParametro(r.producto)}')"><i class="fas fa-undo"></i> Devolver</button> ${!r.aprobado ? `<button class="btn btn-success btn-sm" onclick="aprobarInventario('${escaparParametro(r.key)}','${escaparParametro(r.mes)}','${escaparParametro(r.nombre)}','${escaparParametro(r.producto)}')"><i class="fas fa-check"></i> Aprobar</button>` : ''} <button class="btn btn-danger btn-sm" onclick="eliminarRegistro('${escaparParametro(r.key)}','${escaparParametro(r.mes)}')"><i class="fas fa-trash"></i></button></div></td></tr>`;
             });
             html += `</tbody></table>`;
             cont.innerHTML = html;
@@ -1685,7 +1697,18 @@
         } catch(e) { console.error(e); mostrarToast('Error', 'Error al aprobar', 'error'); }
         finally { mostrarLoading(false); }
     }
-    function abrirModalEdicion(registro, mes, key) { registroEditando = { ...registro, mes, key }; let html = `<form onsubmit="guardarEdicion(event)"><div class="form-group"><label>Usuario</label><input class="form-control" value="${registro.nombre||''}" readonly></div><div class="form-group"><label>Producto</label><input class="form-control" value="${registro.producto||''}" readonly></div><div class="form-group"><label>Stock Sistema</label><input type="number" id="editSistema" class="form-control" value="${registro.sistema||0}"></div><div class="form-group"><label>Físico</label><input type="number" id="editFisico" class="form-control" value="${registro.fisico||0}"></div><div class="form-group"><label>Muestras</label><input type="number" id="editMuestras" class="form-control" value="${registro.muestras||0}"></div><div class="form-group"><label>Caducados</label><input type="number" id="editCaducados" class="form-control" value="${registro.caducados||0}"></div><div style="display:flex; gap:10px;"><button type="submit" class="btn btn-success">Guardar</button><button type="button" class="btn btn-danger" onclick="cerrarModal()">Cancelar</button></div></form>`; document.getElementById('modalContenido').innerHTML = html; document.getElementById('modalTitulo').innerHTML = '<i class="fas fa-edit"></i> Editar Registro'; document.getElementById('modalEdicion').classList.add('active'); }
+    function abrirModalEdicion(mes, key) {
+        const registro = inventarioRegistrosMap[`${mes}_${key}`];
+        if (!registro) {
+            mostrarToast('Error', 'Registro no encontrado', 'error');
+            return;
+        }
+        registroEditando = { ...registro, mes, key };
+        let html = `<form onsubmit="guardarEdicion(event)"><div class="form-group"><label>Usuario</label><input class="form-control" value="${registro.nombre||''}" readonly></div><div class="form-group"><label>Producto</label><input class="form-control" value="${registro.producto||''}" readonly></div><div class="form-group"><label>Stock Sistema</label><input type="number" id="editSistema" class="form-control" value="${registro.sistema||0}"></div><div class="form-group"><label>Físico</label><input type="number" id="editFisico" class="form-control" value="${registro.fisico||0}"></div><div class="form-group"><label>Muestras</label><input type="number" id="editMuestras" class="form-control" value="${registro.muestras||0}"></div><div class="form-group"><label>Caducados</label><input type="number" id="editCaducados" class="form-control" value="${registro.caducados||0}"></div><div style="display:flex; gap:10px;"><button type="submit" class="btn btn-success">Guardar</button><button type="button" class="btn btn-danger" onclick="cerrarModal()">Cancelar</button></div></form>`;
+        document.getElementById('modalContenido').innerHTML = html;
+        document.getElementById('modalTitulo').innerHTML = '<i class="fas fa-edit"></i> Editar Registro';
+        document.getElementById('modalEdicion').classList.add('active');
+    }
     function cerrarModal() { document.getElementById('modalEdicion').classList.remove('active'); registroEditando = null; }
     async function guardarEdicion(event) { event.preventDefault(); if (!registroEditando) return; let nuevos = { sistema: parseInt(document.getElementById('editSistema').value)||0, fisico: parseInt(document.getElementById('editFisico').value)||0, muestras: parseInt(document.getElementById('editMuestras').value)||0, caducados: parseInt(document.getElementById('editCaducados').value)||0 }; mostrarLoading(true); try { await db.ref(`inventario/${registroEditando.mes}/${registroEditando.key}`).update(nuevos); mostrarToast('Éxito', 'Registro actualizado', 'success'); cerrarModal(); await cargarInventario(); await cargarDashboard(); } catch(e) { mostrarToast('Error', 'Error al actualizar', 'error'); } finally { mostrarLoading(false); } }
     async function eliminarRegistro(key, mes) { if (confirm('¿Eliminar permanentemente?')) { mostrarLoading(true); try { await db.ref(`inventario/${mes}/${key}`).remove(); mostrarToast('Éxito', 'Registro eliminado', 'success'); await cargarInventario(); await cargarDashboard(); } catch(e) { mostrarToast('Error', 'Error', 'error'); } finally { mostrarLoading(false); } } }
@@ -1849,7 +1872,7 @@
                 let fecha = new Date(m.fecha).toLocaleDateString();
                 const tieneNumero = m.numTransformacion && m.numTransformacion.toString().trim() !== '' && m.numTransformacion !== 'null';
                 let numeroTexto = tieneNumero ? m.numTransformacion : 'Pendiente';
-                html += `<tr><td>${fecha}</td><td><strong>${m.nombre}</strong></td><td>${m.producto}</td><td>${m.mpCantidad || 0}</td><td>${m.mpPresentacion || ''}</td><td>${m.ptCantidad || 0}</td><td>${m.ptPresentacion || ''}</td><td>${m.sobrantes || 0}</td><td><span class="badge ${tieneNumero ? 'badge-success' : 'badge-warning'}">${numeroTexto}</span></td><td>${!tieneNumero ? `<button class="btn btn-primary btn-sm" onclick="asignarNumero('${m.key}','${m.mes}')"><i class="fas fa-hashtag"></i> Asignar N°</button>` : `<button class="btn btn-warning btn-sm" onclick="editarNumero('${m.key}','${m.mes}','${m.numTransformacion}')"><i class="fas fa-edit"></i> Editar</button>`} <button class="btn btn-warning btn-sm" onclick="editarMaquilaAdmin('${m.key}','${m.mes}')"><i class="fas fa-edit"></i> Editar</button> <button class="btn btn-danger btn-sm" onclick="eliminarMaquila('${m.key}','${m.mes}')"><i class="fas fa-trash"></i></button> <button class="btn btn-secondary btn-sm" onclick="devolverMaquila('${m.key}','${m.mes}','${m.nombre}','${m.producto}')"><i class="fas fa-undo"></i> Devolver</button></td></tr>`;
+                html += `<tr><td>${fecha}</td><td><strong>${m.nombre}</strong></td><td>${m.producto}</td><td>${m.mpCantidad || 0}</td><td>${m.mpPresentacion || ''}</td><td>${m.ptCantidad || 0}</td><td>${m.ptPresentacion || ''}</td><td>${m.sobrantes || 0}</td><td><span class="badge ${tieneNumero ? 'badge-success' : 'badge-warning'}">${numeroTexto}</span></td><td>${!tieneNumero ? `<button class="btn btn-primary btn-sm" onclick="asignarNumero('${escaparParametro(m.key)}','${escaparParametro(m.mes)}')"><i class="fas fa-hashtag"></i> Asignar N°</button>` : `<button class="btn btn-warning btn-sm" onclick="editarNumero('${escaparParametro(m.key)}','${escaparParametro(m.mes)}','${escaparParametro(m.numTransformacion)}')"><i class="fas fa-edit"></i> Editar</button>`} <button class="btn btn-warning btn-sm" onclick="editarMaquilaAdmin('${escaparParametro(m.key)}','${escaparParametro(m.mes)}')"><i class="fas fa-edit"></i> Editar</button> <button class="btn btn-danger btn-sm" onclick="eliminarMaquila('${escaparParametro(m.key)}','${escaparParametro(m.mes)}')"><i class="fas fa-trash"></i></button> <button class="btn btn-secondary btn-sm" onclick="devolverMaquila('${escaparParametro(m.key)}','${escaparParametro(m.mes)}','${escaparParametro(m.nombre)}','${escaparParametro(m.producto)}')"><i class="fas fa-undo"></i> Devolver</button></td></tr>`;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
@@ -1864,7 +1887,7 @@
     // ==================== NOTIFICACIONES ====================
     async function cargarNotificaciones() { try { let snap = await db.ref("notificaciones").orderByChild("fecha").limitToLast(50).once("value"); notificaciones = []; if (snap.exists()) snap.forEach(child => notificaciones.push({ id: child.key, ...child.val() })); notificaciones.sort((a,b)=>new Date(b.fecha)-new Date(a.fecha)); let noLeidas = notificaciones.filter(n=>!n.leida).length; document.getElementById('notificationCount').textContent = noLeidas; } catch(e) { console.error(e); } }
     function toggleNotificaciones() { let dropdown = document.getElementById('notification-dropdown'); if (dropdown.style.display === 'none') { mostrarNotificaciones(); dropdown.style.display = 'block'; } else dropdown.style.display = 'none'; }
-    async function mostrarNotificaciones() { let container = document.getElementById('notification-dropdown'); await cargarNotificaciones(); if (notificaciones.length===0) { container.innerHTML = "<p>No hay notificaciones</p>"; return; } let html = `<div style="max-height:400px; overflow-y:auto;">`; notificaciones.slice(0,20).forEach(n=>{ let fecha = n.fecha ? new Date(n.fecha).toLocaleString() : ''; html += `<div style="padding:12px; border-bottom:1px solid #e2e8f0;"><strong>${n.tipo || 'Notificación'}</strong><br><small>${fecha}</small><p>${n.mensaje || 'Sin mensaje'}</p>${!n.leida ? `<button class="btn btn-primary btn-sm" onclick="marcarComoLeida('${n.id}')">Marcar leída</button>` : ''}</div>`; }); html += `</div>`; container.innerHTML = html; }
+    async function mostrarNotificaciones() { let container = document.getElementById('notification-dropdown'); await cargarNotificaciones(); if (notificaciones.length===0) { container.innerHTML = "<p>No hay notificaciones</p>"; return; } let html = `<div style="max-height:400px; overflow-y:auto;">`; notificaciones.slice(0,20).forEach(n=>{ let fecha = n.fecha ? new Date(n.fecha).toLocaleString() : ''; html += `<div style="padding:12px; border-bottom:1px solid #e2e8f0;"><strong>${n.tipo || 'Notificación'}</strong><br><small>${fecha}</small><p>${n.mensaje || 'Sin mensaje'}</p>${!n.leida ? `<button class="btn btn-primary btn-sm" onclick="marcarComoLeida('${escaparParametro(n.id)}')">Marcar leída</button>` : ''}</div>`; }); html += `</div>`; container.innerHTML = html; }
     async function marcarComoLeida(id) { try { await db.ref(`notificaciones/${id}/leida`).set(true); mostrarToast('Éxito', 'Notificación marcada', 'success'); mostrarNotificaciones(); cargarNotificaciones(); } catch(e) { console.error(e); } }
 
     // ==================== EXPORTACIONES ====================
